@@ -18,7 +18,6 @@
 **Ничего скачивать и устанавливать не нужно!** Сервис работает прямо в браузере:
 👉 **[Открыть HypeMail](https://tvoidrug2024.github.io/HypeMail/)**
 
-*(Для красоты добавьте в репозиторий файл preview.png со скриншотом сайта)*
 <p align="center">
   <img src="preview.png" alt="Скриншот интерфейса HypeMail" width="800">
 </p>
