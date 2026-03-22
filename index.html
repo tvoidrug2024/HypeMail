@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HypeMail — Временная почта</title>
+    
+    <style>
+        /* ══════════════════════════════════════
+           ТЕМИЗАЦИЯ И ПЕРЕМЕННЫЕ
+        ══════════════════════════════════════ */
+        :root {
+            --font-main: 'Tahoma', sans-serif;
+            --bg-body: #004e98;
+            --bg-panel: #ece9d8;
+            --bg-header: linear-gradient(180deg, #0058e6 0%, #3a93ff 8%, #288eff 40%, #127dff 88%, #036bde 100%);
+            --text-main: #000000;
+            --text-muted: #555555;
+            --border-color: #8faab3;
+            --radius: 3px;
+            --radius-btn: 3px;
+            --shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            --item-hover: #ffffff;
+            --btn-shadow: inset -1px -1px 1px #000, inset 1px 1px 1px #fff;
+        }
+
+        /* ══════════════════════════════════════
+           ОСНОВНЫЕ СТИЛИ
+        ══════════════════════════════════════ */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        /* ═══ TOP BAR ═══ */
+        .top-bar {
+            background: var(--bg-header);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            position: relative;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: #d0d0d0; font-weight: 400; font-size: 14px; text-shadow: none; }
+
+        .top-right {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .api-badge {
+            background: var(--bg-panel);
+            color: black;
+            border: 1px solid var(--border-color);
+            padding: 4px 10px;
+            border-radius: var(--radius-btn);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .api-badge.error { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
+
+        .refresh-indicator {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #fff;
+            text-shadow: 1px 1px 1px black;
+            font-weight: 600;
+        }
+
+        .refresh-dot {
+            width: 8px;
+            height: 8px;
+            background: #16a34a;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            border: 1px solid white;
+        }
+
+        .stat { color: white; text-shadow: 1px 1px 1px black; font-size: 14px; font-weight: 600; }
+        .stat b { color: #ffcc00; }
+
+        /* ═══ EMAIL BAR ═══ */
+        .email-bar {
+            background: var(--bg-panel);
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .email-display {
+            flex: 1;
+            min-width: 250px;
+            background: #fff;
+            border: 2px inset var(--border-color);
+            border-radius: var(--radius);
+            padding: 12px 20px;
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 700;
+            font-family: var(--font-main);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .email-display.empty {
+            color: var(--text-muted);
+            font-weight: 400;
+            font-size: 15px;
+            cursor: default;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: 1px solid #003c74;
+            border-radius: var(--radius-btn);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: var(--font-main);
+            box-shadow: var(--btn-shadow);
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+
+        .btn:hover { background: #f1ebd0; }
+        .btn:active { box-shadow: inset 1px 1px 2px #000; padding: 13px 19px 11px 21px; } /* Эффект нажатия */
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; padding: 12px 20px; }
+
+        .sound-toggle {
+            background: var(--bg-panel);
+            border: 1px solid #003c74;
+            color: var(--text-muted);
+            padding: 12px;
+            border-radius: var(--radius-btn);
+            cursor: pointer;
+            font-size: 16px;
+            box-shadow: var(--btn-shadow);
+        }
+
+        .sound-toggle:hover { background: #f1ebd0; }
+        .sound-toggle:active { box-shadow: inset 1px 1px 2px #000; }
+        .sound-toggle.active { color: var(--text-main); }
+
+        /* ═══ MAIN CONTENT ═══ */
+        .content {
+            display: flex;
+            height: calc(100vh - 140px);
+            padding: 10px;
+            gap: 10px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ═══ INBOX ═══ */
+        .inbox {
+            width: 380px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .inbox-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #d4d0c8;
+        }
+
+        .inbox-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .inbox-count {
+            background: #003c74;
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .inbox-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            background: #fff;
+            border-top: 2px inset var(--border-color);
+        }
+
+        .inbox-list::-webkit-scrollbar { width: 16px; }
+        .inbox-list::-webkit-scrollbar-thumb { background: var(--bg-panel); border: 1px solid #8faab3; box-shadow: inset 1px 1px 0px #fff; }
+        .inbox-list::-webkit-scrollbar-track { background: #d4d0c8; }
+
+        .mail-card {
+            background: #fff;
+            border-radius: var(--radius-btn);
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+
+        .mail-card:hover { background: #e0f0ff; }
+        .mail-card.active { border-color: #003c74; background: #cce4ff; }
+        
+        .mail-from {
+            color: #003c74; font-weight: 700; font-size: 14px; margin-bottom: 4px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .mail-subject {
+            color: var(--text-main); font-size: 14px; font-weight: bold; margin-bottom: 6px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .mail-preview {
+            color: var(--text-muted); font-size: 13px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .mail-date { color: var(--text-muted); font-size: 12px; float: right; font-weight: 500; }
+
+        /* ═══ MESSAGE VIEWER ═══ */
+        .viewer {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            min-width: 0;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .viewer-header {
+            background: #d4d0c8;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .viewer-subject { font-size: 20px; font-weight: bold; color: var(--text-main); margin-bottom: 12px; word-wrap: break-word; }
+
+        .viewer-meta { display: flex; gap: 20px; flex-wrap: wrap; }
+        .viewer-from { color: #003c74; font-size: 14px; font-weight: bold; }
+        .viewer-date { color: var(--text-muted); font-size: 14px; }
+        .viewer-to { color: var(--text-muted); font-size: 14px; }
+
+        .viewer-body {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            background: #ffffff;
+            border-top: 2px inset var(--border-color);
+        }
+
+        .viewer-body::-webkit-scrollbar { width: 16px; }
+        .viewer-body::-webkit-scrollbar-thumb { background: var(--bg-panel); border: 1px solid #8faab3; box-shadow: inset 1px 1px 0px #fff; }
+        .viewer-body::-webkit-scrollbar-track { background: #d4d0c8; }
+
+        .viewer-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .text-body {
+            padding: 24px;
+            font-size: 15px;
+            line-height: 1.5;
+            color: black;
+            white-space: pre-wrap;
+            font-family: Arial, sans-serif;
+        }
+
+        .attachments-bar {
+            background: #d4d0c8;
+            padding: 12px 24px;
+            border-top: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .attachments-bar .att-title { color: var(--text-main); font-size: 13px; margin-bottom: 10px; font-weight: bold; }
+
+        .att-item {
+            display: inline-block;
+            padding: 6px 12px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 13px;
+            margin: 0 8px 8px 0;
+            box-shadow: var(--btn-shadow);
+        }
+
+        .att-item:hover { background: #fff; }
+
+        /* ═══ EMPTY STATES ═══ */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            gap: 16px;
+            text-align: center;
+            background: #fff;
+        }
+
+        .empty-state .icon { font-size: 48px; opacity: 0.5; filter: grayscale(1); }
+        .empty-state .text { font-size: 18px; font-weight: bold; color: var(--text-main); }
+        .empty-state .subtext { font-size: 14px; }
+
+        /* ═══ TOAST ═══ */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            background: var(--text-main);
+            color: #fff;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            border: 2px solid white;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { background: #dc2626; }
+
+        .loading-dots::after { content: ''; animation: dots 1.5s infinite; }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ═══ RESPONSIVE ═══ */
+        @media (max-width: 900px) {
+            .content { flex-direction: column; height: auto; }
+            .inbox { width: 100%; height: 400px; }
+            .viewer { height: 600px; }
+            .email-bar { flex-direction: column; align-items: stretch; }
+            .email-display { min-width: 100%; }
+            .top-bar { flex-direction: column; gap: 12px; align-items: flex-start; }
+            .top-right { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+    <div class="logo">
+        HypeMail <span>— бесплатная временная почта</span>
+    </div>
+    <div class="top-right">
+        <div class="api-badge" id="apiBadge">Статус: —</div>
+        <div class="refresh-indicator" id="refreshIndicator">
+            <div class="refresh-dot"></div>
+            <span>Автопроверка: 3 сек</span>
+        </div>
+        <div class="stat">Писем: <b id="mailCount">0</b></div>
+    </div>
+</div>
+
+<!-- EMAIL BAR -->
+<div class="email-bar">
+    <div class="email-display empty" id="emailDisplay" onclick="copyEmail()">
+        Нажми «Создать почту» чтобы начать
+    </div>
+    <button class="btn btn-copy" onclick="copyEmail()" id="copyBtn" disabled>📋 Копировать</button>
+    <button class="btn btn-primary" onclick="createEmail()" id="createBtn">📧 Создать почту</button>
+    <button class="btn btn-secondary" onclick="refreshInbox()" id="refreshBtn" disabled>🔄 Обновить</button>
+    <button class="sound-toggle active" id="soundToggle" onclick="toggleSound()" title="Звук уведомлений">🔔</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+    <!-- INBOX -->
+    <div class="inbox">
+        <div class="inbox-header">
+            <span class="inbox-title">Входящие</span>
+            <span class="inbox-count" id="inboxCount">0</span>
+        </div>
+        <div class="inbox-list" id="inboxList">
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <div class="text">Пока пусто</div>
+                <div class="subtext">Создай почту и жди писем</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEWER -->
+    <div class="viewer">
+        <div class="viewer-header" id="viewerHeader">
+            <div class="viewer-subject" id="viewerSubject"></div>
+            <div class="viewer-meta">
+                <div class="viewer-from" id="viewerFrom"></div>
+                <div class="viewer-to" id="viewerTo"></div>
+                <div class="viewer-date" id="viewerDate"></div>
+            </div>
+        </div>
+        <div class="viewer-body" id="viewerBody">
+            <div class="empty-state">
+                <div class="icon">📧</div>
+                <div class="text">Выбери письмо слева</div>
+                <div class="subtext">Или создай новую почту</div>
+            </div>
+        </div>
+        <div class="attachments-bar" id="attachmentsBar">
+            <div class="att-title">📎 Вложения</div>
+            <div id="attachmentsList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  API CONFIG WITH FALLBACK
+// ══════════════════════════════════════
+
+const APIS = [
+    { name: 'mail.tm', base: 'https://api.mail.tm' },
+    { name: 'mail.gw', base: 'https://api.mail.gw' },
+];
+
+let currentAPIIndex = 0;
+let currentAPI = APIS[0].base;
+
+const CHECK_INTERVAL = 3000;
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+
+let currentAccount = null;
+let messages = [];
+let knownIds = new Set();
+let checkTimer = null;
+let selectedMsgId = null;
+let soundEnabled = true;
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+
+window.addEventListener('load', async () => {
+    loadSound();
+    await detectBestAPI();
+    
+    // ОЧИЩАЕМ ДАННЫЕ ПРИ КАЖДОМ ЗАХОДЕ, 
+    // чтобы пользователю всегда приходилось нажимать "Создать почту"
+    clearState(); 
+});
+
+// ══════════════════════════════════════
+//  API DETECTION
+// ══════════════════════════════════════
+
+async function detectBestAPI() {
+    const badge = document.getElementById('apiBadge');
+
+    for (let i = 0; i < APIS.length; i++) {
+        try {
+            const resp = await fetch(`${APIS[i].base}/domains`, { signal: AbortSignal.timeout(5000) });
+            if (resp.ok) {
+                currentAPIIndex = i;
+                currentAPI = APIS[i].base;
+                badge.textContent = 'Статус: Работает 🟢';
+                badge.classList.remove('error');
+                return true;
+            }
+        } catch {}
+    }
+
+    badge.textContent = 'Статус: Ошибка 🔴';
+    badge.classList.add('error');
+    return false;
+}
+
+async function switchAPI() {
+    const oldIndex = currentAPIIndex;
+
+    for (let i = 0; i < APIS.length; i++) {
+        const idx = (currentAPIIndex + 1 + i) % APIS.length;
+        try {
+            const resp = await fetch(`${APIS[idx].base}/domains`, { signal: AbortSignal.timeout(5000) });
+            if (resp.ok) {
+                currentAPIIndex = idx;
+                currentAPI = APIS[idx].base;
+                const badge = document.getElementById('apiBadge');
+                badge.textContent = 'Статус: Работает 🟢';
+                badge.classList.remove('error');
+
+                if (idx !== oldIndex) {
+                    showToast('Соединение восстановлено');
+                }
+                return true;
+            }
+        } catch {}
+    }
+
+    document.getElementById('apiBadge').textContent = 'Статус: Ошибка 🔴';
+    document.getElementById('apiBadge').classList.add('error');
+    return false;
+}
+
+// ══════════════════════════════════════
+//  API FUNCTIONS
+// ══════════════════════════════════════
+
+async function apiGet(endpoint, token) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    try {
+        const resp = await fetch(`${currentAPI}${endpoint}`, {
+            headers,
+            signal: AbortSignal.timeout(10000)
+        });
+        if (resp.status === 401) return { _expired: true };
+        if (!resp.ok) return null;
+        return await resp.json();
+    } catch {
+        // Попробуем другой API
+        const switched = await switchAPI();
+        if (switched) {
+            try {
+                const resp2 = await fetch(`${currentAPI}${endpoint}`, {
+                    headers,
+                    signal: AbortSignal.timeout(10000)
+                });
+                if (resp2.status === 401) return { _expired: true };
+                if (!resp2.ok) return null;
+                return await resp2.json();
+            } catch { return null; }
+        }
+        return null;
+    }
+}
+
+async function apiPost(endpoint, body, token) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    try {
+        const resp = await fetch(`${currentAPI}${endpoint}`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(10000)
+        });
+        if (!resp.ok) return null;
+        return await resp.json();
+    } catch {
+        const switched = await switchAPI();
+        if (switched) {
+            try {
+                const resp2 = await fetch(`${currentAPI}${endpoint}`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(body),
+                    signal: AbortSignal.timeout(10000)
+                });
+                if (!resp2.ok) return null;
+                return await resp2.json();
+            } catch { return null; }
+        }
+        return null;
+    }
+}
+
+// ══════════════════════════════════════
+//  STATE MANAGEMENT
+// ══════════════════════════════════════
+
+function saveState() {
+    if (!currentAccount) return;
+    localStorage.setItem('hypemail_account', JSON.stringify({
+        address: currentAccount.address,
+        password: currentAccount.password,
+        token: currentAccount.token,
+        id: currentAccount.id,
+        created: currentAccount.created || Date.now()
+    }));
+    localStorage.setItem('hypemail_known', JSON.stringify([...knownIds]));
+    localStorage.setItem('hypemail_messages', JSON.stringify(
+        messages.map(m => ({
+            id: m.id,
+            from: m.from,
+            subject: m.subject,
+            intro: m.intro,
+            createdAt: m.createdAt
+        }))
+    ));
+}
+
+function clearState() {
+    localStorage.removeItem('hypemail_account');
+    localStorage.removeItem('hypemail_known');
+    localStorage.removeItem('hypemail_messages');
+    currentAccount = null;
+    messages = [];
+    knownIds = new Set();
+    selectedMsgId = null;
+}
+
+function updateEmailUI() {
+    const display = document.getElementById('emailDisplay');
+    display.textContent = currentAccount.address;
+    display.classList.remove('empty');
+    document.getElementById('copyBtn').disabled = false;
+    document.getElementById('refreshBtn').disabled = false;
+    document.getElementById('createBtn').textContent = '📧 Новая почта';
+    document.getElementById('refreshIndicator').style.display = 'flex';
+    document.getElementById('mailCount').textContent = messages.length;
+    document.getElementById('inboxCount').textContent = messages.length;
+    renderInbox();
+}
+
+// ══════════════════════════════════════
+//  SOUND
+// ══════════════════════════════════════
+
+function loadSound() {
+    const saved = localStorage.getItem('hypemail_sound');
+    soundEnabled = saved !== 'false';
+    updateSoundButton();
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('hypemail_sound', soundEnabled);
+    updateSoundButton();
+    showToast(soundEnabled ? '🔔 Звук включён' : '🔕 Звук выключен');
+}
+
+function updateSoundButton() {
+    const btn = document.getElementById('soundToggle');
+    btn.textContent = soundEnabled ? '🔔' : '🔕';
+    btn.classList.toggle('active', soundEnabled);
+}
+
+function playNotificationSound() {
+    if (!soundEnabled) return;
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Нота 1
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.frequency.value = 830;
+        osc1.type = 'sine';
+        gain1.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc1.start(ctx.currentTime);
+        osc1.stop(ctx.currentTime + 0.3);
+
+        // Нота 2 (выше)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.frequency.value = 1200;
+        osc2.type = 'sine';
+        gain2.gain.setValueAtTime(0, ctx.currentTime + 0.15);
+        gain2.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.2);
+        gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc2.start(ctx.currentTime + 0.15);
+        osc2.stop(ctx.currentTime + 0.5);
+    } catch {}
+}
+
+// ══════════════════════════════════════
+//  CREATE EMAIL
+// ══════════════════════════════════════
+
+async function createEmail() {
+    const btn = document.getElementById('createBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Создаю...';
+
+    stopChecker();
+
+    const data = await apiGet('/domains');
+    if (!data) {
+        showToast('Сервис недоступен. Попробуй позже.', true);
+        btn.disabled = false;
+        btn.textContent = '📧 Создать почту';
+        return;
+    }
+
+    const members = data['hydra:member'] || data;
+    const domains = Array.isArray(members) ? members.map(d => d.domain).filter(Boolean) : [];
+
+    if (domains.length === 0) {
+        showToast('Нет доступных доменов', true);
+        btn.disabled = false;
+        btn.textContent = '📧 Создать почту';
+        return;
+    }
+
+    let account = null;
+    let address = '';
+    const password = randomString(20);
+
+    // Пробуем разные домены
+    const shuffled = domains.sort(() => Math.random() - 0.5);
+    for (const domain of shuffled) {
+        const login = randomString(12);
+        address = `${login}@${domain}`;
+        account = await apiPost('/accounts', { address, password });
+        if (account) break;
+    }
+
+    if (!account) {
+        showToast('Не удалось создать почту. Попробуй ещё.', true);
+        btn.disabled = false;
+        btn.textContent = '📧 Создать почту';
+        return;
+    }
+
+    const tokenData = await apiPost('/token', { address, password });
+    if (!tokenData || !tokenData.token) {
+        showToast('Ошибка авторизации', true);
+        btn.disabled = false;
+        btn.textContent = '📧 Создать почту';
+        return;
+    }
+
+    currentAccount = {
+        address,
+        password,
+        token: tokenData.token,
+        id: account.id || '',
+        created: Date.now()
+    };
+
+    messages = [];
+    knownIds = new Set();
+    selectedMsgId = null;
+
+    saveState();
+    updateEmailUI();
+    clearViewer();
+    startChecker();
+
+    btn.disabled = false;
+    btn.textContent = '📧 Новая почта';
+
+    showToast(`Почта создана: ${address}`);
+}
+
+// ══════════════════════════════════════
+//  COPY EMAIL
+// ══════════════════════════════════════
+
+function copyEmail() {
+    if (!currentAccount) return;
+    navigator.clipboard.writeText(currentAccount.address).then(() => {
+        showToast('📋 Скопировано!');
+    }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = currentAccount.address;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('📋 Скопировано!');
+    });
+}
+
+// ══════════════════════════════════════
+//  CHECK MESSAGES
+// ══════════════════════════════════════
+
+async function checkMessages() {
+    if (!currentAccount) return;
+
+    let data = await apiGet('/messages', currentAccount.token);
+
+    if (data && data._expired) {
+        const tokenData = await apiPost('/token', {
+            address: currentAccount.address,
+            password: currentAccount.password
+        });
+        if (tokenData && tokenData.token) {
+            currentAccount.token = tokenData.token;
+            saveState();
+            data = await apiGet('/messages', currentAccount.token);
+        } else {
+            showToast('Почта истекла. Создай новую.', true);
+            stopChecker();
+            return;
+        }
+    }
+
+    if (!data) return;
+
+    const msgList = data['hydra:member'] || data;
+    if (!Array.isArray(msgList)) return;
+
+    let hasNew = false;
+
+    for (const msg of msgList) {
+        if (!knownIds.has(msg.id)) {
+            knownIds.add(msg.id);
+            messages.unshift(msg);
+            hasNew = true;
+
+            // Звук
+            playNotificationSound();
+        }
+    }
+
+    if (hasNew) {
+        renderInbox();
+        document.getElementById('mailCount').textContent = messages.length;
+        document.getElementById('inboxCount').textContent = messages.length;
+        saveState();
+    }
+}
+
+async function refreshInbox() {
+    const btn = document.getElementById('refreshBtn');
+    btn.textContent = '⏳...';
+    btn.disabled = true;
+    await checkMessages();
+    btn.textContent = '🔄 Обновить';
+    btn.disabled = false;
+    if (messages.length === 0) showToast('📭 Новых писем нет');
+}
+
+// ══════════════════════════════════════
+//  AUTO-CHECKER
+// ══════════════════════════════════════
+
+function startChecker() {
+    stopChecker();
+    checkTimer = setInterval(checkMessages, CHECK_INTERVAL);
+    checkMessages();
+    document.getElementById('refreshIndicator').style.display = 'flex';
+}
+
+function stopChecker() {
+    if (checkTimer) {
+        clearInterval(checkTimer);
+        checkTimer = null;
+    }
+    document.getElementById('refreshIndicator').style.display = 'none';
+}
+
+// ══════════════════════════════════════
+//  RENDER INBOX
+// ══════════════════════════════════════
+
+function renderInbox() {
+    const list = document.getElementById('inboxList');
+
+    if (messages.length === 0) {
+        list.innerHTML = `
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <div class="text">Ожидание писем<span class="loading-dots"></span></div>
+                <div class="subtext">Проверка каждые 3 секунды</div>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = '';
+
+    for (const msg of messages) {
+        const card = document.createElement('div');
+        card.className = `mail-card${msg.id === selectedMsgId ? ' active' : ''}`;
+
+        const from = msg.from?.address || msg.from?.name || 'Unknown';
+        const subject = msg.subject || '(Без темы)';
+        const intro = msg.intro || '';
+        const date = formatDate(msg.createdAt);
+
+        card.innerHTML = `
+            <div class="mail-date">${date}</div>
+            <div class="mail-from">${escapeHtml(from)}</div>
+            <div class="mail-subject">${escapeHtml(subject)}</div>
+            <div class="mail-preview">${escapeHtml(intro)}</div>
+        `;
+
+        card.onclick = () => openMessage(msg.id);
+        list.appendChild(card);
+    }
+}
+
+// ══════════════════════════════════════
+//  OPEN MESSAGE — полноценное отображение
+// ══════════════════════════════════════
+
+async function openMessage(msgId) {
+    if (!currentAccount) return;
+
+    selectedMsgId = msgId;
+    renderInbox();
+
+    const header = document.getElementById('viewerHeader');
+    header.style.display = 'block';
+    document.getElementById('viewerSubject').textContent = 'Загрузка...';
+    document.getElementById('viewerFrom').textContent = '';
+    document.getElementById('viewerDate').textContent = '';
+    document.getElementById('viewerTo').textContent = '';
+    document.getElementById('viewerBody').innerHTML = '<div class="empty-state"><div class="text pulse">Загружаю письмо...</div></div>';
+    document.getElementById('attachmentsBar').style.display = 'none';
+
+    const msg = await apiGet(`/messages/${msgId}`, currentAccount.token);
+
+    if (!msg) {
+        document.getElementById('viewerBody').innerHTML = '<div class="empty-state"><div class="text">Не удалось загрузить</div></div>';
+        return;
+    }
+
+    // === Header ===
+    const from = msg.from?.address || msg.from?.name || 'Unknown';
+    const fromName = msg.from?.name || '';
+    const subject = msg.subject || '(Без темы)';
+    const date = msg.createdAt ? new Date(msg.createdAt).toLocaleString('ru-RU') : '';
+
+    document.getElementById('viewerSubject').textContent = subject;
+    document.getElementById('viewerFrom').textContent = `От: ${fromName ? fromName + ' <' + from + '>' : from}`;
+    document.getElementById('viewerTo').textContent = `Кому: ${currentAccount.address}`;
+    document.getElementById('viewerDate').textContent = date;
+
+    // === Body ===
+    const bodyContainer = document.getElementById('viewerBody');
+
+    let htmlContent = '';
+    let textContent = msg.text || '';
+
+    if (msg.html) {
+        htmlContent = Array.isArray(msg.html) ? msg.html.join('') : String(msg.html);
+    }
+
+    if (htmlContent && htmlContent.trim().length > 0) {
+        // HTML письмо — рендерим как настоящий email клиент
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;';
+        iframe.sandbox = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+
+        // Собираем полный HTML документ
+        const fullHtml = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    body {
+        margin: 0;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #333;
+        background: #ffffff;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+    a {
+        color: #1a73e8;
+    }
+    table {
+        max-width: 100%;
+        border-collapse: collapse;
+    }
+    pre, code {
+        overflow-x: auto;
+        max-width: 100%;
+        white-space: pre-wrap;
+    }
+    blockquote {
+        border-left: 3px solid #ccc;
+        margin: 8px 0;
+        padding: 4px 16px;
+        color: #555;
+    }
+    h1, h2, h3, h4 {
+        margin: 16px 0 8px;
+    }
+    p {
+        margin: 8px 0;
+    }
+    hr {
+        border: none;
+        border-top: 1px solid #eee;
+        margin: 16px 0;
+    }
+    /* Фикс для email-шаблонов с фиксированной шириной */
+    body > table,
+    body > div > table,
+    body > center > table {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    td {
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    /* Фикс для изображений в ячейках */
+    td img {
+        max-width: 100%;
+        height: auto;
+    }
+</style>
+</head>
+<body>${htmlContent}</body>
+</html>`;
+
+        iframe.srcdoc = fullHtml;
+
+        iframe.onload = () => {
+            try {
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                const height = Math.max(
+                    doc.body.scrollHeight,
+                    doc.body.offsetHeight,
+                    doc.documentElement.scrollHeight,
+                    doc.documentElement.offsetHeight
+                );
+                iframe.style.height = Math.max(height + 40, 200) + 'px';
+
+                // Перехватываем клики по ссылкам
+                doc.querySelectorAll('a').forEach(a => {
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener noreferrer');
+                });
+            } catch {}
+        };
+
+        bodyContainer.innerHTML = '';
+        bodyContainer.appendChild(iframe);
+
+    } else if (textContent && textContent.trim().length > 0) {
+        // Текстовое письмо
+        bodyContainer.innerHTML = `<div class="text-body">${escapeHtml(textContent)}</div>`;
+
+    } else {
+        bodyContainer.innerHTML = '<div class="empty-state"><div class="text">(Пустое письмо)</div></div>';
+    }
+
+    // === Attachments ===
+    const attBar = document.getElementById('attachmentsBar');
+    const attList = document.getElementById('attachmentsList');
+
+    if (msg.attachments && msg.attachments.length > 0) {
+        attList.innerHTML = '';
+        for (const att of msg.attachments) {
+            const link = document.createElement('a');
+            link.className = 'att-item';
+            link.href = `${currentAPI}/messages/${msgId}/attachment/${att.id}`;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = `📄 ${att.filename || 'file'} (${formatSize(att.size)})`;
+            attList.appendChild(link);
+        }
+        attBar.style.display = 'block';
+    } else {
+        attBar.style.display = 'none';
+    }
+}
+
+// ══════════════════════════════════════
+//  CLEAR VIEWER
+// ══════════════════════════════════════
+
+function clearViewer() {
+    document.getElementById('viewerHeader').style.display = 'none';
+    document.getElementById('attachmentsBar').style.display = 'none';
+    document.getElementById('viewerBody').innerHTML = `
+        <div class="empty-state">
+            <div class="icon">📧</div>
+            <div class="text">Выбери письмо слева</div>
+            <div class="subtext">Письма появятся автоматически</div>
+        </div>
+    `;
+}
+
+// ══════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════
+
+function randomString(length) {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let result = chars[Math.floor(Math.random() * 26)];
+    for (let i = 1; i < length; i++) {
+        result += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return result;
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    try {
+        const d = new Date(dateStr);
+        const now = new Date();
+        if (d.toDateString() === now.toDateString()) {
+            return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+        return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+    } catch { return ''; }
+}
+
+function formatSize(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function showToast(text, isError = false) {
+    const toast = document.getElementById('toast');
+    toast.textContent = text;
+    toast.className = `toast show${isError ? ' error' : ''}`;
+    setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+</script>
+
+</body>
+</html>
